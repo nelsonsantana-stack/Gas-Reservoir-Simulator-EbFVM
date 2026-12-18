@@ -1,0 +1,14 @@
+[workspace]
+authors = ["Nelson Santana <nelson.santana@ctec.ufal.br>"]
+channels = ["conda-forge"]
+name = "PyEFVLib Gas Reservoir"
+platforms = ["win-64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+python = ">=3.12"
+numpy = ">=2.5.5,<3"
+gmsh = ">=4.15.2,<5"
+python-gmsh = ">=4.15.2,<5"
