@@ -1,10 +1,12 @@
-from .inputs import Tres, phi, yg
-from .pvt import Z, bg
+import numpy as np
+
+from inputs import Tres, phi, yg
+from pvt import Z, bg
 
 
-def assembleIndependentVector(P_initial, P_guess):
+def assembleIndependentVector(P_initial, P_guess, problemData, timeStep):
     
-    independent = np.zeros(numbeOfVertices)
+    independent = np.zeros(numberOfVertices)
     
     for region in grid.regions:
         k = propertyData.get(region.handle, "permeability")
@@ -15,16 +17,16 @@ def assembleIndependentVector(P_initial, P_guess):
                 P_inicial = P_initial[vertex.handle] #Pressão inicial do vértice
                 P_chute = P_guess[vertex.handle] #Pressão depletada no vértice
                 
-                z_inicial = [Z(P,yg,Tres) for P in P_inicial]
-                z_chute = [Z(P,yg,Tres) for P in P_chute]
+                z_inicial = Z(P_inicial,yg,Tres)
+                z_chute = Z(P_chute,yg,Tres)
                 
-                bg_inicial = [bg(P,z,Tres) for (P,z) in zip(P_inicial, z_inicial)]
-                bg_chute = [bg(P,z,Tres) for (P,z) in zip(P_chute, z_chute)]
+                bg_inicial = bg(P_inicial, z_inicial,Tres)
+                bg_chute = bg(P_chute, z_chute,Tres)
                 
-                chord_slope = [((phi/bg_chute[i]) - (phi/bg_inicial[i]))/(P_chute[i] - P_inicial[i]) for i in range(len(element.vertices))]
+                chord_slope = ((phi/bg_chute) - (phi/bg_inicial))/(P_chute - P_inicial)
                 
                 #termo cumulativo
-                independent[vertex.handle] += [(vertex.getSubElementVolume(element)*chord_slope[i]/timeStep) for i in range(len(element.vertices))]
+                independent[vertex.handle] += (vertex.getSubElementVolume(element)*chord_slope/timeStep)*P_inicial
                 
                 #termo fonte/sumidouro
         

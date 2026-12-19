@@ -1,10 +1,10 @@
 import numpy as np
 
-from .inputs import Tres, phi, yg
-from .pvt import Z, bg, ug
+from inputs import Tres, phi, yg
+from pvt import Z, bg, ug
 
 
-def assembleMatrix(P_initial, P_guess):
+def assembleMatrix(P_initial, P_guess, problemData, timeStep):
         
     matrix = np.zeros((numberOfVertices,numberOfVertices))
     
@@ -40,19 +40,19 @@ def assembleMatrix(P_initial, P_guess):
         k = propertyData.get(region.handle, "permeability")
             
         for element in region.elements:
-                
+              
             for vertex in element.vertices:
                     
                 P_inicial = P_initial[vertex.handle] #Pressão inicial do vértice
                 P_chute = P_guess[vertex.handle] #Pressão depletada no vértice
                 
-                z_inicial = [Z(P,yg,Tres) for P in P_inicial]
-                z_chute = [Z(P,yg,Tres) for P in P_chute]
+                z_inicial = Z(P_inicial,yg,Tres)
+                z_chute = Z(P_chute,yg,Tres)
                 
-                bg_inicial = [bg(P,z,Tres) for (P,z) in zip(P_inicial, z_inicial)]
-                bg_chute = [bg(P,z,Tres) for (P,z) in zip(P_chute, z_chute)]
+                bg_inicial = bg(P_inicial, z_inicial,Tres)
+                bg_chute = bg(P_chute, z_chute,Tres)
                 
-                chord_slope = [((phi/bg_chute[i]) - (phi/bg_inicial[i]))/(P_chute[i] - P_inicial[i]) for i in range(len(element.vertices))]
+                chord_slope = ((phi/bg_chute) - (phi/bg_inicial))/(P_chute - P_inicial)
                 
                 #Termo acumulativo da diagonal da matriz
                 matrix[vertex.handle][vertex.handle] += [(vertex.getSubElementVolume(element)*chord_slope[i]/timeStep) for i in range(len(element.vertices))]
@@ -70,6 +70,8 @@ def assembleMatrix(P_initial, P_guess):
                 for local, vertex in enumerate(element.vertices):
                     matrix[backwardsVertexHandle][vertex.handle] += coefficients[local]
                     matrix[forwardVertexHandle][vertex.handle] -= coefficients[local]
+                    
+                    
                             
     for boundaryCondition in problemData.dirichletBoundaries["pressure"]:
         for vertex in boundaryCondition.boundary.vertices:

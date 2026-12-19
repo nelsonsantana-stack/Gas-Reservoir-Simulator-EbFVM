@@ -1,14 +1,16 @@
 import numpy as np
 
 import PyEFVLib
-
-from .indepentVector import assembleIndependentVector
-from .matrix import assembleMatrix
+from indepentVector import assembleIndependentVector
+from matrix import assembleMatrix
 
 problemData = PyEFVLib.ProblemData(
         meshFilePath = "mesh.msh",
         outputFilePath = "results/",
-        numericalSettings = PyEFVLib.NumericalSettings(timeStep = 10),
+        numericalSettings = PyEFVLib.NumericalSettings(
+            timeStep = 10,
+            finalTime= 3000,
+            ),
         propertyData = PyEFVLib.PropertyData({
             "Body": {
                 "permeability": 10.0 #mD
@@ -48,23 +50,21 @@ while not convergedToSteadyState:
     while True:
         
         #Criando matrix Ax = B
-        independent = assembleIndependentVector(initialPressureField, pressureFieldGuess) #add pressure field and pressure field guess to independent vector
-        matrix = assembleMatrix(initialPressureField, pressureFieldGuess) #add pressure field guess as input to assemble matrix function
+        independent = assembleIndependentVector(initialPressureField, pressureFieldGuess, problemData, timeStep) #add pressure field and pressure field guess to independent vector
+        matrix = assembleMatrix(initialPressureField, pressureFieldGuess, problemData, timeStep) #add pressure field guess as input to assemble matrix function
         
         depletedPressureField = np.linalg.solve(matrix, independent)
         
-        tol = np.abs((depletedPressureField - initialPressureField)/initialPressureField)
+        tol = np.abs((depletedPressureField - pressureFieldGuess)/pressureFieldGuess)
         
         pressureFieldGuess = depletedPressureField
         
         if np.all(tol <= 1e-6):
-            initialPressureField = depletedPressureField
-            pressureFieldGuess = initialPressureField - 1
+            pressureField = depletedPressureField
             break
         if cont >= 50:
             print('Max iteration for Pressure distribution convergence acchieved. Pressure distribution has not converged!')
-            initialPressureField = depletedPressureField
-            pressureFieldGuess = initialPressureField - 1
+            pressureField = depletedPressureField
             break
         
         #contador de iterações para convergencia
